@@ -38,7 +38,7 @@ public class HospitalController {
 
     @PostMapping("/hospitals")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Hospital> createHospital(@RequestBody Hospital hospital) {
+    public ResponseEntity<Hospital> createHospital(@Valid @RequestBody Hospital hospital) {
         hospital.setActive(true);
         return ResponseEntity.ok(hospitalRepository.save(hospital));
     }
@@ -132,7 +132,7 @@ public class HospitalController {
 
     @PostMapping("/departments")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Department> createDepartment(@RequestBody Department dept) {
+    public ResponseEntity<Department> createDepartment(@Valid @RequestBody Department dept) {
         dept.setActive(true);
         return ResponseEntity.ok(departmentRepository.save(dept));
     }
