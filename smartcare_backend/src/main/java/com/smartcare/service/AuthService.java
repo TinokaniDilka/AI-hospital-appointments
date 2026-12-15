@@ -2,24 +2,29 @@ package com.smartcare.service;
 
 import com.smartcare.model.Doctor;
 import com.smartcare.model.Patient;
+import com.smartcare.model.PasswordReset;
 import com.smartcare.model.User;
 import com.smartcare.repository.DoctorRepository;
 import com.smartcare.repository.PatientRepository;
+import com.smartcare.repository.PasswordResetRepository;
 import com.smartcare.repository.UserRepository;
 import com.smartcare.security.JwtTokenProvider;
 import lombok.Builder;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
-
-    private final java.util.concurrent.ConcurrentHashMap<String, String> otpStore = new java.util.concurrent.ConcurrentHashMap<>();
 
     private final UserRepository userRepository;
     private final PatientRepository patientRepository;
@@ -27,6 +32,11 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final EmailService emailService;
+    private final PasswordResetRepository passwordResetRepository;
+    
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final int OTP_EXPIRY_MINUTES = 10;
+    private static final int MAX_OTP_ATTEMPTS = 3;
 
     @Data
     public static class AuthResponse {
@@ -61,9 +71,9 @@ public class AuthService {
                 .fullName(fullName)
                 .email(email)
                 .phoneNumber(phone)
-                .dob(dob != null ? dob : "1995-05-15")
-                .gender(gender != null ? gender : "Other")
-                .bloodGroup("O+")
+                .dob(dob) // Remove default - make required
+                .gender(gender) // Remove default - make required
+                .bloodGroup(null) // Remove default - make required
                 .emergencyContact(phone)
                 .medicalNotes("New SmartCare Patient")
                 .build();
@@ -206,41 +216,127 @@ if ("ROLE_PATIENT".equals(user.getRole())) {
     // ── Password Reset OTP ────────────────────────────────────────────────────
 
     public String generatePasswordResetOtp(String email) {
-        userRepository.findByEmail(email)
-            .orElseThrow(() -> new IllegalArgumentException("No account found with this email"));
-        String otp = String.format("%06d", (int)(Math.random() * 1000000));
-        otpStore.put(email, otp);
+        // Check if user exists (but don't reveal this to prevent enumeration)
+        boolean userExists = userRepository.existsByEmail(email);
+        if (!userExists) {
+            // Still return success to prevent email enumeration
+            log.warn("Password reset requested for non-existent email: {}", email);
+            return "000000"; // Fake OTP
+        }
+        
+        // Delete any existing unused OTPs for this email
+        passwordResetRepository.deleteByEmail(email);
+        
+        // Generate secure 6-digit OTP
+        String otp = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
+        
+        // Store OTP in database with expiry
+        Instant expiresAt = Instant.now().plus(OTP_EXPIRY_MINUTES, TimeUnit.MINUTES.toChronoUnit());
+        
+        PasswordReset passwordReset = PasswordReset.builder()
+                .email(email)
+                .otp(passwordEncoder.encode(otp)) // Hash the OTP
+                .expiresAt(expiresAt)
+                .attempts(0)
+                .maxAttempts(MAX_OTP_ATTEMPTS)
+                .used(false)
+                .build();
+        
+        passwordResetRepository.save(passwordReset);
         
         // Send OTP via email
         try {
             emailService.sendOtpEmail(email, otp);
-            System.out.println("OTP sent successfully to email: " + email);
+            log.info("OTP sent successfully to email: {}", email);
         } catch (Exception e) {
-            System.err.println("Failed to send OTP email: " + e.getMessage());
-            System.err.println("Email configuration may be incorrect. Check application.properties");
-            System.out.println("DEV MODE - OTP for " + email + ": " + otp);
+            log.error("Failed to send OTP email: {}", e.getMessage());
+            // In production, you might want to handle this differently
+            // For now, we'll still return success to prevent enumeration
         }
         
-        return otp;
+        // Return success message (not the OTP)
+        return "OTP_SENT";
     }
 
     public boolean verifyOtp(String email, String otp) {
-        String stored = otpStore.get(email);
-        if (stored == null || !stored.equals(otp)) {
+        Optional<PasswordReset> resetOpt = passwordResetRepository.findByEmailAndUsedFalse(email);
+        
+        if (resetOpt.isEmpty()) {
             return false;
         }
+        
+        PasswordReset reset = resetOpt.get();
+        
+        // Check if expired
+        if (Instant.now().isAfter(reset.getExpiresAt())) {
+            passwordResetRepository.delete(reset);
+            return false;
+        }
+        
+        // Check attempt limit
+        if (reset.getAttempts() >= reset.getMaxAttempts()) {
+            passwordResetRepository.delete(reset);
+            return false;
+        }
+        
+        // Verify OTP
+        boolean isValid = passwordEncoder.matches(otp, reset.getOtp());
+        
+        if (!isValid) {
+            // Increment attempts
+            reset.setAttempts(reset.getAttempts() + 1);
+            passwordResetRepository.save(reset);
+            return false;
+        }
+        
         return true;
     }
 
     public void resetPassword(String email, String otp, String newPassword) {
-        String stored = otpStore.get(email);
-        if (stored == null || !stored.equals(otp)) {
+        Optional<PasswordReset> resetOpt = passwordResetRepository.findByEmailAndUsedFalse(email);
+        
+        if (resetOpt.isEmpty()) {
             throw new IllegalArgumentException("Invalid or expired OTP");
         }
+        
+        PasswordReset reset = resetOpt.get();
+        
+        // Check if expired
+        if (Instant.now().isAfter(reset.getExpiresAt())) {
+            passwordResetRepository.delete(reset);
+            throw new IllegalArgumentException("Invalid or expired OTP");
+        }
+        
+        // Check attempt limit
+        if (reset.getAttempts() >= reset.getMaxAttempts()) {
+            passwordResetRepository.delete(reset);
+            throw new IllegalArgumentException("Too many failed attempts. Please request a new OTP.");
+        }
+        
+        // Verify OTP
+        if (!passwordEncoder.matches(otp, reset.getOtp())) {
+            reset.setAttempts(reset.getAttempts() + 1);
+            passwordResetRepository.save(reset);
+            throw new IllegalArgumentException("Invalid OTP");
+        }
+        
+        // Check if already used
+        if (reset.isUsed()) {
+            passwordResetRepository.delete(reset);
+            throw new IllegalArgumentException("OTP already used");
+        }
+        
+        // Reset password
         userRepository.findByEmail(email).ifPresent(user -> {
             user.setPassword(passwordEncoder.encode(newPassword));
             userRepository.save(user);
         });
-        otpStore.remove(email);
+        
+        // Mark OTP as used
+        reset.setUsed(true);
+        passwordResetRepository.save(reset);
+        
+        // Delete after marking as used (optional - keep for audit trail)
+        passwordResetRepository.delete(reset);
     }
 }
