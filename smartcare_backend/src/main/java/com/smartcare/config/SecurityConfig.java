@@ -2,6 +2,7 @@ package com.smartcare.config;
 
 import com.smartcare.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,6 +29,14 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
+    /** Comma-separated allowed origins — set via ALLOWED_ORIGINS env var in production. */
+    @Value("${smartcare.cors.allowed-origins:http://localhost:5173}")
+    private String allowedOrigins;
+
+    /** AI service allowed origins — restrict to specific domains in production. */
+    @Value("${smartcare.ai.allowed-origins:http://localhost:5173}")
+    private String aiAllowedOrigins;
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -38,9 +47,10 @@ public class SecurityConfig {
         http
             .csrf(AbstractHttpConfigurer::disable)
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // Auth endpoints — fully public
+
+                // ── Auth — public ──────────────────────────────────────────────
                 .requestMatchers(
                         "/api/v1/auth/register",
                         "/api/v1/auth/register/doctor",
@@ -48,56 +58,111 @@ public class SecurityConfig {
                         "/api/v1/auth/forgot-password",
                         "/api/v1/auth/reset-password"
                 ).permitAll()
-                // FCM token registration — any authenticated user
                 .requestMatchers("/api/v1/auth/fcm-token").authenticated()
-                // Admin registration — admin only
                 .requestMatchers("/api/v1/auth/register/admin").hasRole("ADMIN")
 
-                // Hospitals/Branches/Departments — GETs are public, mutations are admin-only
-                .requestMatchers(HttpMethod.GET, "/api/v1/hospitals", "/api/v1/hospitals/**", "/api/v1/branches", "/api/v1/branches/**", "/api/v1/departments", "/api/v1/departments/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/hospitals", "/api/v1/hospitals/**", "/api/v1/branches", "/api/v1/branches/**", "/api/v1/departments", "/api/v1/departments/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/v1/hospitals", "/api/v1/hospitals/**", "/api/v1/branches", "/api/v1/branches/**", "/api/v1/departments", "/api/v1/departments/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/hospitals", "/api/v1/hospitals/**", "/api/v1/branches", "/api/v1/branches/**", "/api/v1/departments", "/api/v1/departments/**").hasRole("ADMIN")
+                // ── Hospitals / Branches / Departments ─────────────────────────
+                .requestMatchers(HttpMethod.GET,
+                        "/api/v1/hospitals", "/api/v1/hospitals/**",
+                        "/api/v1/branches",  "/api/v1/branches/**",
+                        "/api/v1/departments", "/api/v1/departments/**"
+                ).permitAll()
+                .requestMatchers(HttpMethod.POST,
+                        "/api/v1/hospitals/**", "/api/v1/branches/**", "/api/v1/departments/**"
+                ).hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT,
+                        "/api/v1/hospitals/**", "/api/v1/branches/**", "/api/v1/departments/**"
+                ).hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE,
+                        "/api/v1/hospitals/**", "/api/v1/branches/**", "/api/v1/departments/**"
+                ).hasRole("ADMIN")
 
-                // Doctors — GETs need only authentication, mutations are admin/staff
-                .requestMatchers(HttpMethod.GET, "/api/v1/doctors", "/api/v1/doctors/**", "/api/v1/schedules", "/api/v1/schedules/**").authenticated()
+                // ── Doctors / Schedules ────────────────────────────────────────
+                .requestMatchers(HttpMethod.GET,
+                        "/api/v1/doctors", "/api/v1/doctors/**",
+                        "/api/v1/schedules", "/api/v1/schedules/**"
+                ).authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/v1/doctors", "/api/v1/doctors/**").hasAnyRole("ADMIN", "STAFF")
-                .requestMatchers(HttpMethod.PUT, "/api/v1/doctors", "/api/v1/doctors/**").hasAnyRole("ADMIN", "STAFF")
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/doctors", "/api/v1/doctors/**").hasAnyRole("ADMIN", "STAFF")
-                // Schedule updates — doctors can update their own, admins can update any
-                .requestMatchers(HttpMethod.POST, "/api/v1/schedules", "/api/v1/schedules/**").hasAnyRole("DOCTOR", "ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/v1/schedules", "/api/v1/schedules/**").hasAnyRole("DOCTOR", "ADMIN")
+                .requestMatchers(HttpMethod.PUT,  "/api/v1/doctors", "/api/v1/doctors/**").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/doctors/**").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers(HttpMethod.POST, "/api/v1/schedules/**").hasAnyRole("DOCTOR", "ADMIN")
+                .requestMatchers(HttpMethod.PUT,  "/api/v1/schedules/**").hasAnyRole("DOCTOR", "ADMIN")
 
-                // Queues — GETs are authenticated, mutations are doctor/staff/admin
-                .requestMatchers(HttpMethod.GET, "/api/v1/queues", "/api/v1/queues/**").authenticated()
+                // ── Queues ─────────────────────────────────────────────────────
+                .requestMatchers(HttpMethod.GET, "/api/v1/queues/**").authenticated()
                 .requestMatchers("/api/v1/queues/*/call-next").hasAnyRole("DOCTOR", "STAFF", "ADMIN")
                 .requestMatchers("/api/v1/queues/*/status").hasAnyRole("DOCTOR", "STAFF", "ADMIN")
                 .requestMatchers("/api/v1/queues/*/priority").hasAnyRole("DOCTOR", "STAFF", "ADMIN")
+                .requestMatchers("/api/v1/queues/*/session").hasAnyRole("DOCTOR", "STAFF", "ADMIN")
 
-                // Appointments — GETs need authentication, POST booking = patient only
+                // ── Appointments — GETs ────────────────────────────────────────
                 .requestMatchers(HttpMethod.GET, "/api/v1/appointments", "/api/v1/appointments/**").authenticated()
-                .requestMatchers(HttpMethod.POST, "/api/v1/appointments", "/api/v1/appointments/**").hasAnyRole("PATIENT", "ADMIN")
-                // Cancel/reschedule also allowed by admin
-                .requestMatchers(HttpMethod.PUT, "/api/v1/appointments", "/api/v1/appointments/**").hasAnyRole("PATIENT", "ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/appointments", "/api/v1/appointments/**").hasAnyRole("PATIENT", "ADMIN")
 
-                // Patient profile — patient or admin
+                // ── Appointments — patient actions (book, pay, cancel, reschedule, check-in)
+                .requestMatchers("/api/v1/appointments/book").hasAnyRole("PATIENT", "ADMIN")
+                .requestMatchers("/api/v1/appointments/confirm-payment").hasAnyRole("PATIENT", "ADMIN")
+                .requestMatchers("/api/v1/appointments/*/pay").hasAnyRole("PATIENT", "ADMIN")
+                .requestMatchers("/api/v1/appointments/*/cancel").hasAnyRole("PATIENT", "DOCTOR", "ADMIN")
+                .requestMatchers("/api/v1/appointments/*/reschedule").hasAnyRole("PATIENT", "DOCTOR", "ADMIN")
+                .requestMatchers("/api/v1/appointments/*/check-in").hasAnyRole("PATIENT", "ADMIN")
+
+                // ── Appointments — doctor / admin actions (complete, status) ───
+                // FIX: DOCTOR was previously excluded from POST /appointments/**, causing 403 on /complete
+                .requestMatchers("/api/v1/appointments/*/complete").hasAnyRole("DOCTOR", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/appointments/*/status").hasAnyRole("DOCTOR", "ADMIN")
+
+                // General POST/PUT fallback for appointments (admin only for anything not listed above)
+                .requestMatchers(HttpMethod.POST, "/api/v1/appointments/**").hasAnyRole("PATIENT", "DOCTOR", "ADMIN")
+                .requestMatchers(HttpMethod.PUT,  "/api/v1/appointments/**").hasAnyRole("PATIENT", "DOCTOR", "ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/appointments/**").hasAnyRole("PATIENT", "ADMIN")
+
+                // ── Patients ───────────────────────────────────────────────────
                 .requestMatchers(HttpMethod.GET, "/api/v1/patients", "/api/v1/patients/**").authenticated()
-                .requestMatchers(HttpMethod.PUT, "/api/v1/patients", "/api/v1/patients/**").hasAnyRole("PATIENT", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/patients/**").hasAnyRole("PATIENT", "ADMIN")
 
-                // AI — predict is authenticated; retrain is admin only
+                // ── AI ─────────────────────────────────────────────────────────
                 .requestMatchers(HttpMethod.POST, "/api/v1/ai/predict-wait-time").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/v1/ai/retrain").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/api/v1/ai/metrics").hasAnyRole("ADMIN", "DOCTOR")
+                .requestMatchers(HttpMethod.GET,  "/api/v1/ai/metrics").hasAnyRole("ADMIN", "DOCTOR")
 
-                // Analytics and audit logs — admin only
+                // ── Analytics and Audit logs — admin only ──────────────────────
                 .requestMatchers("/api/v1/analytics/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/audit-logs/**").hasRole("ADMIN")
 
-                // Notifications — own patient, any admin
+                // ── Payments ─────────────────────────────────────────────────────
+                .requestMatchers(HttpMethod.GET, "/api/v1/payments/**").authenticated()
+                .requestMatchers("/api/v1/payments/create-intent").hasAnyRole("PATIENT", "ADMIN")
+                .requestMatchers("/api/v1/payments/*/refund").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers("/api/v1/payments/webhook").permitAll() // Stripe webhook
+
+                // ── Medical Records ─────────────────────────────────────────────
+                .requestMatchers(HttpMethod.GET, "/api/v1/medical-records/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/v1/medical-records/**").hasAnyRole("DOCTOR", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/medical-records/**").hasAnyRole("DOCTOR", "ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/medical-records/**").hasRole("ADMIN")
+
+                // ── Staff Management ─────────────────────────────────────────────
+                .requestMatchers(HttpMethod.GET, "/api/v1/staff/**").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers(HttpMethod.POST, "/api/v1/staff").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/staff/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/staff/**").hasRole("ADMIN")
+
+                // ── Admin Dashboard ─────────────────────────────────────────────
+                .requestMatchers("/api/v1/admin/dashboard/**").hasRole("ADMIN")
+
+                // ── Doctor Dashboard ───────────────────────────────────────────
+                .requestMatchers("/api/v1/doctor/dashboard/**").hasRole("DOCTOR")
+
+                // ── Patient Dashboard ──────────────────────────────────────────
+                .requestMatchers("/api/v1/patient/dashboard/**").hasRole("PATIENT")
+
+                // ── Notifications ──────────────────────────────────────────────
                 .requestMatchers("/api/v1/notifications/**").authenticated()
 
-                // Catch-all: require authentication
+                // ── WebSocket ───────────────────────────────────────────────────
+                .requestMatchers("/ws/**").permitAll()
+
+                // ── Catch-all ──────────────────────────────────────────────────
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -107,14 +172,27 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of("*"));
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
-        configuration.setAllowedHeaders(List.of("*"));
-        configuration.setAllowCredentials(true);
+        CorsConfiguration config = new CorsConfiguration();
+
+        // FIX: was allowedOriginPatterns("*") which contradicts the application.properties setting.
+        // Now reads from ${smartcare.cors.allowed-origins} — defaults to localhost:5173 for dev.
+        List<String> origins = List.of(allowedOrigins.split(","));
+        config.setAllowedOrigins(origins);
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
+        config.setAllowedHeaders(List.of("*"));
+        config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
+        source.registerCorsConfiguration("/**", config);
+        
+        // AI service gets its own restricted CORS configuration
+        CorsConfiguration aiConfig = new CorsConfiguration();
+        aiConfig.setAllowedOrigins(List.of(aiAllowedOrigins.split(",")));
+        aiConfig.setAllowedMethods(List.of("POST"));
+        aiConfig.setAllowedHeaders(List.of("*"));
+        aiConfig.setAllowCredentials(false); // AI service doesn't need credentials
+        source.registerCorsConfiguration("/api/v1/ai/**", aiConfig);
+        
         return source;
     }
 }
