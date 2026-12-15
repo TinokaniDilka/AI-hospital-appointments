@@ -91,10 +91,11 @@ public class AuthController {
         }
     }
 
-    // ── Doctor Registration ───────────────────────────────────────────────────
+    // ── Doctor Registration (Admin only) ───────────────────────────────────────
 
     @PostMapping("/register/doctor")
-    public ResponseEntity<?> registerDoctor(@RequestBody RegisterDoctorRequest req) {
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> registerDoctor(@Valid @RequestBody RegisterDoctorRequest req) {
         try {
             AuthService.AuthResponse res = authService.registerDoctor(
                     req.getEmail(), req.getPassword(), req.getFullName(), req.getPhone(),
@@ -110,7 +111,7 @@ public class AuthController {
 
     @PostMapping("/register/admin")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> registerAdmin(@RequestBody RegisterAdminRequest req) {
+    public ResponseEntity<?> registerAdmin(@Valid @RequestBody RegisterAdminRequest req) {
         try {
             AuthService.AuthResponse res = authService.registerAdmin(
                     req.getEmail(), req.getPassword(), req.getFullName(), req.getPhone());
@@ -123,7 +124,7 @@ public class AuthController {
     // ── Login ─────────────────────────────────────────────────────────────────
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest req) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest req) {
         try {
             System.out.println("Login attempt for email: " + req.getEmail());
             AuthService.AuthResponse res = authService.login(req.getEmail(), req.getPassword());
@@ -138,7 +139,7 @@ public class AuthController {
     // ── FCM Token Registration ─────────────────────────────────────────────────
 
     @PostMapping("/fcm-token")
-    public ResponseEntity<?> registerFcmToken(@RequestBody FcmTokenRequest req, Authentication authentication) {
+    public ResponseEntity<?> registerFcmToken(@Valid @RequestBody FcmTokenRequest req, Authentication authentication) {
         try {
             String userId = authentication.getName(); // JWT subject = userId
             authService.updateFcmToken(userId, req.getFcmToken());
@@ -151,16 +152,14 @@ public class AuthController {
     // ── Forgot / Reset Password ───────────────────────────────────────────────
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest req) {
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest req) {
         try {
-            String otp = authService.generatePasswordResetOtp(req.getEmail());
-            // Return OTP in response for development/testing
+            authService.generatePasswordResetOtp(req.getEmail());
+            // Always return success to prevent email enumeration
             return ResponseEntity.ok(Map.of(
-                "message", "OTP sent to your email. For development: " + otp,
-                "otp", otp,
-                "email", req.getEmail()
+                "message", "If an account exists with this email, a password reset OTP has been sent."
             ));
-        } catch (IllegalArgumentException e) {
+        } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }
@@ -180,7 +179,7 @@ public class AuthController {
     }
 
     @PostMapping("/reset-password")
-    public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequest req) {
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest req) {
         try {
             authService.resetPassword(req.getEmail(), req.getOtp(), req.getNewPassword());
             return ResponseEntity.ok(Map.of("message", "Password reset successful"));
