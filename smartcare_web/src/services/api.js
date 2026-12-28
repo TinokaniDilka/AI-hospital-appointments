@@ -37,17 +37,48 @@ export const api = {
     return response.json();
   },
 
-  // Queue
-  getQueue: async (doctorId) => {
-    const response = await fetch(`${API_BASE_URL}/queues/doctor/${doctorId}`, {
-      headers: getAuthHeaders()
+  updateDoctor: async (id, doctorData) => {
+    const response = await fetch(`${API_BASE_URL}/doctors/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(doctorData)
     });
+    if (!response.ok) throw new Error('Failed to update doctor');
+    return response.json();
+  },
+
+  // Queue
+  /**
+   * Get today's queue for a doctor.
+   * Backend route: GET /api/v1/queues/{doctorId}/today
+   */
+  getQueue: async (doctorId, date) => {
+    const url = date
+      ? `${API_BASE_URL}/queues/${doctorId}/today?date=${date}`
+      : `${API_BASE_URL}/queues/${doctorId}/today`;
+    const response = await fetch(url, { headers: getAuthHeaders() });
     if (!response.ok) throw new Error('Failed to fetch queue');
     return response.json();
   },
 
-  callNextPatient: async (queueId) => {
-    const response = await fetch(`${API_BASE_URL}/queues/${queueId}/call-next`, {
+  getPatientQueue: async (doctorId, date) => {
+    const url = date
+      ? `${API_BASE_URL}/queues/${doctorId}/today?date=${date}`
+      : `${API_BASE_URL}/queues/${doctorId}/today`;
+    const response = await fetch(url, { headers: getAuthHeaders() });
+    if (!response.ok) throw new Error('Failed to fetch queue');
+    return response.json();
+  },
+
+  /**
+   * Call next patient.
+   * Backend route: POST /api/v1/queues/{doctorId}/call-next
+   */
+  callNextPatient: async (doctorId, date) => {
+    const url = date
+      ? `${API_BASE_URL}/queues/${doctorId}/call-next?date=${date}`
+      : `${API_BASE_URL}/queues/${doctorId}/call-next`;
+    const response = await fetch(url, {
       method: 'POST',
       headers: getAuthHeaders()
     });
@@ -55,11 +86,18 @@ export const api = {
     return response.json();
   },
 
-  updateQueueStatus: async (queueId, status) => {
-    const response = await fetch(`${API_BASE_URL}/queues/${queueId}/status`, {
+  /**
+   * Update a patient's status in the queue.
+   * Backend route: POST /api/v1/queues/{doctorId}/status
+   */
+  updateQueueStatus: async (doctorId, appointmentId, status, date) => {
+    const url = date
+      ? `${API_BASE_URL}/queues/${doctorId}/status?date=${date}`
+      : `${API_BASE_URL}/queues/${doctorId}/status`;
+    const response = await fetch(url, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ status })
+      body: JSON.stringify({ appointmentId, status })
     });
     if (!response.ok) throw new Error('Failed to update queue status');
     return response.json();
@@ -106,6 +144,19 @@ export const api = {
     return response.json();
   },
 
+  bookAppointment: async (bookingData) => {
+    const response = await fetch(`${API_BASE_URL}/appointments/book`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(bookingData)
+    });
+    if (!response.ok) {
+      const err = await response.text();
+      throw new Error(err || 'Failed to book appointment');
+    }
+    return response.json();
+  },
+
   cancelAppointment: async (id, reason = 'Patient requested cancellation') => {
     const response = await fetch(`${API_BASE_URL}/appointments/${id}/cancel`, {
       method: 'POST',
@@ -126,6 +177,18 @@ export const api = {
     return response.json();
   },
 
+  checkInAppointment: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/appointments/${id}/check-in`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    if (!response.ok) {
+      const err = await response.text();
+      throw new Error(err || 'Failed to check in');
+    }
+    return response.json();
+  },
+
   getAvailableSlots: async (doctorId, date) => {
     const response = await fetch(`${API_BASE_URL}/appointments/slots?doctorId=${doctorId}&date=${date}`, {
       headers: getAuthHeaders()
@@ -134,12 +197,20 @@ export const api = {
     return response.json();
   },
 
-  payAppointment: async (id) => {
+  /**
+   * Pay for an appointment.
+   * Backend route: POST /api/v1/appointments/{id}/pay  (was missing before fix)
+   */
+  payAppointment: async (id, paymentMethod, transactionId) => {
     const response = await fetch(`${API_BASE_URL}/appointments/${id}/pay`, {
       method: 'POST',
-      headers: getAuthHeaders()
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ appointmentId: id, paymentMethod, transactionId })
     });
-    if (!response.ok) throw new Error('Failed to process payment');
+    if (!response.ok) {
+      const err = await response.text();
+      throw new Error(err || 'Failed to process payment');
+    }
     return response.json();
   },
 
@@ -168,15 +239,6 @@ export const api = {
       body: JSON.stringify({ patientId, title, message, type })
     });
     if (!response.ok) throw new Error('Failed to send notification');
-    return response.json();
-  },
-
-  // Queue for patient
-  getPatientQueue: async (doctorId) => {
-    const response = await fetch(`${API_BASE_URL}/queues/${doctorId}/today`, {
-      headers: getAuthHeaders()
-    });
-    if (!response.ok) throw new Error('Failed to fetch queue');
     return response.json();
   },
 
@@ -213,17 +275,6 @@ export const api = {
       body: JSON.stringify(scheduleData)
     });
     if (!response.ok) throw new Error('Failed to update schedule');
-    return response.json();
-  },
-
-  // Update doctor (for fee management)
-  updateDoctor: async (id, doctorData) => {
-    const response = await fetch(`${API_BASE_URL}/doctors/${id}`, {
-      method: 'PUT',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(doctorData)
-    });
-    if (!response.ok) throw new Error('Failed to update doctor');
     return response.json();
   },
 
