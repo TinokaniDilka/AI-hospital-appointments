@@ -9,6 +9,7 @@ import com.smartcare.repository.UserRepository;
 import com.smartcare.service.AppointmentSchedulerService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -56,7 +57,7 @@ public class DoctorController {
 
     @PostMapping("/doctors")
     @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
-    public ResponseEntity<Doctor> createDoctor(@RequestBody Doctor doc) {
+    public ResponseEntity<Doctor> createDoctor(@Valid @RequestBody Doctor doc) {
         doc.setActive(true);
 
         if (doc.getUserId() == null || doc.getUserId().trim().isEmpty()) {
