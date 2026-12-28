@@ -71,6 +71,28 @@ public class NotificationService {
         log.info("Reschedule notification sent to patient: {}", appointment.getPatientId());
     }
 
+    public void sendAppointmentReminder(Appointment appointment, String type) {
+        String title;
+        String body;
+        
+        if ("24h".equals(type)) {
+            title = "Appointment Tomorrow";
+            body = String.format("Reminder: Your appointment with Dr. %s is scheduled for tomorrow at %s", 
+                    appointment.getDoctorName(), appointment.getTimeSlot());
+        } else if ("1h".equals(type)) {
+            title = "Appointment Soon";
+            body = String.format("Reminder: Your appointment with Dr. %s is in 1 hour at %s", 
+                    appointment.getDoctorName(), appointment.getTimeSlot());
+        } else {
+            title = "Appointment Reminder";
+            body = String.format("Reminder: Your appointment with Dr. %s is on %s at %s", 
+                    appointment.getDoctorName(), appointment.getScheduledDate(), appointment.getTimeSlot());
+        }
+        
+        createNotification(appointment.getPatientId(), title, body, "REMINDER_" + type.toUpperCase());
+        log.info("{} reminder sent to patient: {}", type, appointment.getPatientId());
+    }
+
     private void createNotification(String patientId, String title, String body, String type) {
         try {
             NotificationLog notification = NotificationLog.builder()
