@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { Calendar, Clock, User, FileText, Heart, Plus, Search, ChevronRight, CheckCircle, AlertCircle, Activity, Stethoscope, Phone, Mail } from 'lucide-react';
+import { EmptyAppointments } from './Illustrations';
 
 export default function PatientDashboard({ user }) {
   const [activeTab, setActiveTab] = useState('APPOINTMENTS'); // 'APPOINTMENTS', 'HISTORY', 'PROFILE'
@@ -466,85 +467,115 @@ export default function PatientDashboard({ user }) {
       {/* Quick Stats */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
         <div style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderRadius: '12px',
-          padding: '1.25rem',
+          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 249, 255, 0.9))',
+          backdropFilter: 'blur(10px)',
+          border: '1px solid rgba(14, 165, 233, 0.2)',
+          borderRadius: '16px',
+          padding: '1.5rem',
           display: 'flex',
           alignItems: 'center',
           gap: '1rem',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)'
+          boxShadow: '0 4px 20px rgba(14, 165, 233, 0.1)',
+          transition: 'all 0.3s ease'
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.transform = 'translateY(-4px)';
+          e.currentTarget.style.boxShadow = '0 8px 30px rgba(14, 165, 233, 0.2)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = 'translateY(0)';
+          e.currentTarget.style.boxShadow = '0 4px 20px rgba(14, 165, 233, 0.1)';
         }}>
           <div style={{
             background: 'linear-gradient(135deg, #0ea5e9, #0284c7)',
-            width: '56px',
-            height: '56px',
-            borderRadius: '12px',
+            width: '64px',
+            height: '64px',
+            borderRadius: '16px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 4px 15px rgba(14, 165, 233, 0.3)'
+            boxShadow: '0 8px 25px rgba(14, 165, 233, 0.4)'
           }}>
-            <Calendar color="#ffffff" size={28} />
+            <Calendar color="#ffffff" size={32} />
           </div>
           <div>
-            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Upcoming Appointments</p>
-            <p style={{ fontSize: '2rem', fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>{upcomingAppointments.length}</p>
+            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '0.25rem', fontWeight: '600' }}>Upcoming Appointments</p>
+            <p style={{ fontSize: '2rem', fontWeight: '800', color: '#0f172a', lineHeight: 1 }}>{upcomingAppointments.length}</p>
           </div>
         </div>
 
         <div style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderRadius: '12px',
-          padding: '1.25rem',
+          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 253, 244, 0.9))',
+          backdropFilter: 'blur(10px)',
+          border: '1px solid rgba(16, 185, 129, 0.2)',
+          borderRadius: '16px',
+          padding: '1.5rem',
           display: 'flex',
           alignItems: 'center',
           gap: '1rem',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)'
+          boxShadow: '0 4px 20px rgba(16, 185, 129, 0.1)',
+          transition: 'all 0.3s ease'
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.transform = 'translateY(-4px)';
+          e.currentTarget.style.boxShadow = '0 8px 30px rgba(16, 185, 129, 0.2)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = 'translateY(0)';
+          e.currentTarget.style.boxShadow = '0 4px 20px rgba(16, 185, 129, 0.1)';
         }}>
           <div style={{
             background: 'linear-gradient(135deg, #10b981, #059669)',
-            width: '56px',
-            height: '56px',
-            borderRadius: '12px',
+            width: '64px',
+            height: '64px',
+            borderRadius: '16px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)'
+            boxShadow: '0 8px 25px rgba(16, 185, 129, 0.4)'
           }}>
-            <CheckCircle color="#ffffff" size={28} />
+            <CheckCircle color="#ffffff" size={32} />
           </div>
           <div>
-            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Completed Visits</p>
+            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '0.25rem', fontWeight: '600' }}>Completed Visits</p>
             <p style={{ fontSize: '2rem', fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>{pastAppointments.length}</p>
           </div>
         </div>
 
         <div style={{
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderRadius: '12px',
-          padding: '1.25rem',
+          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(250, 245, 255, 0.9))',
+          backdropFilter: 'blur(10px)',
+          border: '1px solid rgba(139, 92, 246, 0.2)',
+          borderRadius: '16px',
+          padding: '1.5rem',
           display: 'flex',
           alignItems: 'center',
           gap: '1rem',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)'
+          boxShadow: '0 4px 20px rgba(139, 92, 246, 0.1)',
+          transition: 'all 0.3s ease'
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.transform = 'translateY(-4px)';
+          e.currentTarget.style.boxShadow = '0 8px 30px rgba(139, 92, 246, 0.2)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = 'translateY(0)';
+          e.currentTarget.style.boxShadow = '0 4px 20px rgba(139, 92, 246, 0.1)';
         }}>
           <div style={{
             background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)',
-            width: '56px',
-            height: '56px',
-            borderRadius: '12px',
+            width: '64px',
+            height: '64px',
+            borderRadius: '16px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 4px 15px rgba(139, 92, 246, 0.3)'
+            boxShadow: '0 8px 25px rgba(139, 92, 246, 0.4)'
           }}>
-            <Activity color="#ffffff" size={28} />
+            <Activity color="#ffffff" size={32} />
           </div>
           <div>
-            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Health Score</p>
+            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '0.25rem', fontWeight: '600' }}>Health Score</p>
             <p style={{ fontSize: '2rem', fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>95%</p>
           </div>
         </div>
@@ -614,20 +645,25 @@ export default function PatientDashboard({ user }) {
 
           {upcomingAppointments.length === 0 ? (
             <div style={{
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              borderRadius: '16px',
+              background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 249, 255, 0.9))',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(14, 165, 233, 0.2)',
+              borderRadius: '20px',
               padding: '3rem',
               textAlign: 'center',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)'
+              boxShadow: '0 4px 20px rgba(14, 165, 233, 0.1)'
             }}>
-              <Calendar size={64} style={{ color: '#64748b', marginBottom: '1rem' }} />
-              <p style={{ color: '#64748b', marginBottom: '1rem' }}>No upcoming appointments</p>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <EmptyAppointments size={120} />
+              </div>
+              <p style={{ color: '#64748b', fontSize: '1.1rem', marginBottom: '0.5rem', fontWeight: '600' }}>No upcoming appointments</p>
+              <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Book your first appointment to get started with your healthcare journey</p>
               <button
                 onClick={() => setShowBookingModal(true)}
-                style={{ color: '#0284c7', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.95rem', fontWeight: 600 }}
+                className="btn-primary"
+                style={{ padding: '0.75rem 1.5rem', fontSize: '0.95rem' }}
               >
-                Book your first appointment
+                <Plus size={18} /> Book Your First Appointment
               </button>
             </div>
           ) : (
