@@ -3,6 +3,7 @@ package com.smartcare.controller;
 import com.smartcare.service.AuthService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
