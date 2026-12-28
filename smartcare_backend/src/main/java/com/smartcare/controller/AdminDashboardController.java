@@ -4,6 +4,7 @@ import com.smartcare.model.*;
 import com.smartcare.service.AdminDashboardService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -51,7 +52,7 @@ public class AdminDashboardController {
             @RequestParam(defaultValue = "scheduledDate") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir) {
         try {
-            Sort sortDirection = "desc".equalsIgnoreCase(sortDir) ? Sort.Direction.DESC : Sort.Direction.ASC;
+            Sort.Direction sortDirection = "desc".equalsIgnoreCase(sortDir) ? Sort.Direction.DESC : Sort.Direction.ASC;
             Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
             
             Page<Appointment> appointments = adminDashboardService.getAppointmentsWithFilters(
