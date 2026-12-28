@@ -257,29 +257,103 @@ export default function LoginPage({ onLogin }) {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      background: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 50%, #0369a1 100%)',
+      position: 'relative',
+      overflow: 'hidden',
       padding: '1rem'
     }}>
+      {/* Background Pattern Overlay */}
       <div style={{
-        background: 'white',
-        borderRadius: '16px',
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+        opacity: 0.6,
+        zIndex: 0
+      }} />
+      
+      {/* Decorative Circles */}
+      <div style={{
+        position: 'absolute',
+        top: '-10%',
+        right: '-5%',
+        width: '400px',
+        height: '400px',
+        borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(56, 189, 248, 0.3) 0%, transparent 70%)',
+        zIndex: 0
+      }} />
+      <div style={{
+        position: 'absolute',
+        bottom: '-10%',
+        left: '-5%',
+        width: '350px',
+        height: '350px',
+        borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(16, 185, 129, 0.2) 0%, transparent 70%)',
+        zIndex: 0
+      }} />
+      <div style={{
+        background: 'rgba(255, 255, 255, 0.95)',
+        backdropFilter: 'blur(20px)',
+        borderRadius: '24px',
         padding: '2.5rem',
         width: '100%',
-        maxWidth: '400px',
-        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)'
+        maxWidth: '420px',
+        boxShadow: '0 25px 80px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1)',
+        position: 'relative',
+        zIndex: 1
       }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          {/* Logo Icon */}
+          <div style={{
+            width: '72px',
+            height: '72px',
+            margin: '0 auto 1.25rem',
+            background: 'linear-gradient(135deg, #0ea5e9, #0284c7)',
+            borderRadius: '20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 8px 30px rgba(14, 165, 233, 0.4)'
+          }}>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="white"/>
+              <path d="M19 3H5C3.89543 3 3 3.89543 3 5V19C3 20.1046 3.89543 21 5 21H19C20.1046 21 21 20.1046 21 19V5C21 3.89543 20.1046 3 19 3Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M12 8V16M8 12H16" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
           <h1 style={{
-            fontSize: '2rem',
-            fontWeight: '700',
-            color: '#1a1a2e',
-            marginBottom: '0.5rem'
+            fontSize: '2.25rem',
+            fontWeight: '800',
+            background: 'linear-gradient(135deg, #0284c7, #0ea5e9)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            marginBottom: '0.5rem',
+            letterSpacing: '-0.02em'
           }}>
             SmartCare
           </h1>
-          <p style={{ color: '#666', fontSize: '0.95rem' }}>
+          <p style={{ color: '#64748b', fontSize: '0.95rem', fontWeight: '500' }}>
             AI-Powered Hospital Management
           </p>
+          <div style={{
+            marginTop: '1rem',
+            padding: '0.5rem 1rem',
+            background: 'linear-gradient(135deg, rgba(14, 165, 233, 0.1), rgba(2, 132, 199, 0.1))',
+            borderRadius: '20px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            fontSize: '0.8rem',
+            color: '#0284c7',
+            fontWeight: '600'
+          }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 8px #10b981' }}></span>
+            Secure Healthcare Platform
+          </div>
         </div>
 
         {/* Toggle between Login and Register */}

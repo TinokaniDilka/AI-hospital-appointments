@@ -560,9 +560,21 @@ export default function DoctorDashboard({ user }) {
           {/* Summary Stat Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.25rem', marginBottom: '1.5rem' }}>
             
-            <div className="glass-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ background: 'rgba(59, 130, 246, 0.15)', padding: '12px', borderRadius: '12px', color: '#3b82f6' }}>
-                <Users size={24} />
+            <div className="glass-card" style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '1rem',
+              background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 249, 255, 0.9))',
+              border: '1px solid rgba(59, 130, 246, 0.2)'
+            }}>
+              <div style={{ 
+                background: 'linear-gradient(135deg, #3b82f6, #2563eb)', 
+                padding: '14px', 
+                borderRadius: '14px', 
+                color: '#3b82f6',
+                boxShadow: '0 8px 25px rgba(59, 130, 246, 0.3)'
+              }}>
+                <Users size={26} color="#ffffff" />
               </div>
               <div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>TODAY'S APPOINTMENTS</div>
@@ -570,9 +582,21 @@ export default function DoctorDashboard({ user }) {
               </div>
             </div>
 
-            <div className="glass-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ background: 'rgba(245, 158, 11, 0.15)', padding: '12px', borderRadius: '12px', color: '#f59e0b' }}>
-                <Clock size={24} />
+            <div className="glass-card" style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '1rem',
+              background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 251, 235, 0.9))',
+              border: '1px solid rgba(245, 158, 11, 0.2)'
+            }}>
+              <div style={{ 
+                background: 'linear-gradient(135deg, #f59e0b, #d97706)', 
+                padding: '14px', 
+                borderRadius: '14px', 
+                color: '#f59e0b',
+                boxShadow: '0 8px 25px rgba(245, 158, 11, 0.3)'
+              }}>
+                <Clock size={26} color="#ffffff" />
               </div>
               <div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>CURRENTLY WAITING</div>
@@ -580,9 +604,21 @@ export default function DoctorDashboard({ user }) {
               </div>
             </div>
 
-            <div className="glass-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ background: 'rgba(16, 185, 129, 0.15)', padding: '12px', borderRadius: '12px', color: '#10b981' }}>
-                <UserCheck size={24} />
+            <div className="glass-card" style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '1rem',
+              background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 253, 244, 0.9))',
+              border: '1px solid rgba(16, 185, 129, 0.2)'
+            }}>
+              <div style={{ 
+                background: 'linear-gradient(135deg, #10b981, #059669)', 
+                padding: '14px', 
+                borderRadius: '14px', 
+                color: '#10b981',
+                boxShadow: '0 8px 25px rgba(16, 185, 129, 0.3)'
+              }}>
+                <UserCheck size={26} color="#ffffff" />
               </div>
               <div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>CONSULTATIONS COMPLETED</div>
@@ -590,9 +626,21 @@ export default function DoctorDashboard({ user }) {
               </div>
             </div>
 
-            <div className="glass-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ background: 'rgba(239, 68, 68, 0.15)', padding: '12px', borderRadius: '12px', color: '#ef4444' }}>
-                <UserX size={24} />
+            <div className="glass-card" style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '1rem',
+              background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(254, 242, 242, 0.9))',
+              border: '1px solid rgba(239, 68, 68, 0.2)'
+            }}>
+              <div style={{ 
+                background: 'linear-gradient(135deg, #ef4444, #dc2626)', 
+                padding: '14px', 
+                borderRadius: '14px', 
+                color: '#ef4444',
+                boxShadow: '0 8px 25px rgba(239, 68, 68, 0.3)'
+              }}>
+                <UserX size={26} color="#ffffff" />
               </div>
               <div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>NO-SHOWS & CANCELLED</div>
